@@ -212,18 +212,30 @@ and confirm `/account` redirects to sign-in.
 
 ## Deployment
 
-Run the API using `npm start` with `NODE_ENV=production`, MongoDB, and strong
-independent secrets. Serve `client/dist` and reverse-proxy `/api` to the API
-**under the same HTTPS origin**. Configure the static server's history fallback
-to `index.html` so `/login`, `/register`, and `/account` work on reload.
-Vite's development proxy is not part of the production build; no CORS is needed
-for the supported same-origin arrangement:
+The repository includes a Render Blueprint for a single Node web service. It
+builds the Vite app, serves it from Express in production, and routes the API
+and Socket.IO through the same HTTPS origin. The service uses Render's free
+instance plan, which may spin down after inactivity.
 
-```js
-server: {
-  proxy: { '/api': { target: 'http://127.0.0.1:5001', changeOrigin: true } }
-}
-```
+1. Create a MongoDB Atlas cluster and database user. In Atlas Network Access,
+   allow connections from `0.0.0.0/0`; Render's free service does not provide
+   fixed outbound IPs. This makes the database endpoint reachable from the
+   internet, so use a strong, unique database-user password. For production,
+   use static outbound IPs and restrict the Atlas allowlist.
+2. Copy the Atlas connection string and replace its password placeholder. Use
+   the database name `realtime-chat` in the URI, URL-encoding special characters
+   in the password, for example:
+   `mongodb+srv://<user>:<password>@<cluster>/realtime-chat?retryWrites=true&w=majority`.
+3. In the Render Dashboard, choose **New → Blueprint**, connect this GitHub
+   repository, and deploy. Set `MONGODB_URI` to the Atlas URI when prompted.
+   Render generates independent access and refresh token secrets from
+   `render.yaml`; do not commit secrets or put them in the source code.
+4. After the deploy succeeds, open the Render service URL. Check `/health` for
+   an HTTP 200 response, then try `/login` or `/register`.
+
+The backend reads Render's `PORT` automatically. The `/health` endpoint is
+used for Render health checks, and Express serves the built app with client-side
+route fallback. Subsequent pushes to the connected branch deploy automatically.
 
 Before a public launch, add infrastructure-level login rate limiting, monitoring,
 and any required account recovery/verification flow. These are outside this
